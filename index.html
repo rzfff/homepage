@@ -17,34 +17,49 @@
 <title>AnHappy</title>
 <script>
 /* ============ 主页入口:本页(线稿版,/)与其余几套主页里选一套 ============
-   记住过选择就用记住的;否则在本页和下面 HOMES 表里的各套之间等概率抽一套,抽到别的就用 location.replace 跳走。
+   记住过选择就用记住的;否则这个标签页上一次进站落在哪一套还用它(刷新、后退回来不换页);都没有就在本页和下面
+   HOMES 表里的各套之间等概率抽一套。抽到别的也不跳走:给 <html> 打上 data-home-landing(样式表里:只铺那一页的底色,
+   藏起正文),等 <body> 开头的 home-switch.js 把那一套装进来直接显示——地址栏自始至终是本页的。
    本脚本在 <head> 最前,先于首帧执行。?home=<风格名> 指定并记住,?home=random 清除记忆、恢复随机。
-   切换按钮在各套主页屏幕右侧边缘的同一位置(悬浮)。只对「新打开」生效:浏览器后退/前进/刷新进来的不再改判,
-   否则从别的主页后退回本页会被立刻弹走。
-   以后加一套主页:在 HOMES 表加一行(风格名与那一页的 <html data-home> 一致),再把各页的切换按钮接好;
+   以后加一套主页:在 HOMES 表加一行(风格名与那一页的 <html data-home> 一致,bg 是那一页的底色),再把各页的切换按钮接好;
    切换过场(home-switch.js)不用改。 */
 (function () {
-  if (!/^https?:$/.test(location.protocol)) return;   // 本地直接双击打开(file://)不跳
-  try { if (window.parent !== window) return; } catch (e) {}   // 被装进另一套主页的 iframe 时(单页切换),不在这里随机跳
-  var SELF = document.documentElement.dataset.home;   // 本页的风格名
-  var HOMES = [{ name: 'signal', url: '/signal/' }];  // 其余主页:一套一行
-  var KEY = 'anhappy-home', pick = null, query = null, target = null, i;
-  var entry = performance.getEntriesByType && performance.getEntriesByType('navigation')[0];
-  var fresh = !entry || !entry.type || entry.type === 'navigate';
+  if (!/^https?:$/.test(location.protocol)) return;   // 本地直接双击打开(file://)不这样
+  try { if (window.parent !== window) return; } catch (e) {}   // 被装进另一套主页的 iframe 时(单页切换),不在这里选
+  var root = document.documentElement;
+  var SELF = root.dataset.home;                       // 本页的风格名
+  var HOMES = [{ name: 'signal', url: '/signal/', bg: '#0c1124' }];  // 其余主页:一套一行(bg = 那一页的底色)
+  var KEY = 'anhappy-home', TAB = 'anhappy-home-landing', pick = null, query = null, home = null, i;
   try { pick = localStorage.getItem(KEY); } catch (e) {}
   try { query = new URLSearchParams(location.search).get('home'); } catch (e) {}
-  if (query === 'random') { pick = null; try { localStorage.removeItem(KEY); } catch (e) {} }
-  else if (query) { pick = query; try { localStorage.setItem(KEY, pick); } catch (e) {} }
-  if (query) history.replaceState(null, '', location.pathname);
-  if (pick && pick !== SELF) {                        // 记住的是别的某一页
-    for (i = 0; i < HOMES.length; i++) if (HOMES[i].name === pick) target = HOMES[i].url;
-    if (!target) pick = null;                         // 记住的那套已经不在了:当作没记住
+  if (query === 'random') {
+    pick = null;
+    try { localStorage.removeItem(KEY); sessionStorage.removeItem(TAB); } catch (e) {}
+  } else if (query) {
+    pick = query;
+    try { localStorage.setItem(KEY, pick); sessionStorage.removeItem(TAB); } catch (e) {}
+  } else if (!pick) {
+    try { pick = sessionStorage.getItem(TAB); } catch (e) {}   // 没点过切换按钮:这个标签页上一次进站落在哪一套
   }
-  if (!pick && Math.random() < HOMES.length / (HOMES.length + 1)) target = HOMES[Math.floor(Math.random() * HOMES.length)].url;
-  if (fresh && target) location.replace(target);
+  if (pick && pick !== SELF) {                        // 要落在别的某一页
+    for (i = 0; i < HOMES.length; i++) if (HOMES[i].name === pick) home = HOMES[i];
+    if (!home) pick = null;                           // 记住的那一套已经不在了:当作没记住
+  }
+  if (!pick) {                                        // 随机:本页与其余各套等概率
+    i = Math.floor(Math.random() * (HOMES.length + 1));
+    pick = i ? HOMES[i - 1].name : SELF;
+    if (i) home = HOMES[i - 1];
+  }
+  if (query) history.replaceState(null, '', location.pathname);
+  try { sessionStorage.setItem(TAB, pick); } catch (e) {}   // 记下这个标签页落在了哪一套:刷新、后退回来还是它
+  if (!home) return;
+  root.setAttribute('data-home-landing', pick);
+  root.setAttribute('data-home-landing-url', home.url);
+  root.style.setProperty('--home-landing-bg', home.bg);
+  setTimeout(function () { root.removeAttribute('data-home-landing'); }, 3000);   /* 特效脚本万一没接上或没装成,正文照常显示 */
 })();
 </script>
-<link rel="preload" href="/home-switch.js" as="script">
+<link rel="preload" href="/home-switch.js?v=20261217-2" as="script">
 <script>
 /* ============ 主页切换的入场闸门 ============
    信号站点切换按钮跳过来时留下了交接数据,就在首帧之前铺上底色、藏起正文,
@@ -245,6 +260,12 @@
   html[data-home-switch] { background: #15110a; }
   html[data-home-switch] > body { visibility: hidden; }
 
+  /* 进站落到别的主页(入口脚本按记住的选择或随机抽到了它):首帧先铺那一页的底色、藏起正文,
+     等 <body> 开头的 home-switch.js 把那一页装进来直接显示;地址栏自始至终是本页的。
+     底色由入口脚本写在 --home-landing-bg 里(那一页在 home-switch.js 里登记的 bg),两页之间才接得上。 */
+  html[data-home-landing] { background: var(--home-landing-bg, #15110a); }
+  html[data-home-landing] > body { visibility: hidden; }
+
   /* ---------- 单页切换里的「游客」状态 ----------
      信号站主页把本页装进它的 iframe 时,home-switch.js 给 <html> 打上 data-home-guest="hidden":本页自己的切换按钮先不出现;
      轮到本页显示时改成 data-home-guest="shown",按钮按本页自己的样式和位置出现(外层那页的按钮同时让位)。
@@ -262,7 +283,7 @@
 </style>
 </head>
 <body>
-<script src="/home-switch.js"></script>
+<script src="/home-switch.js?v=20261217-2"></script>
 <canvas id="bgart"></canvas>
 <div id="bgveil"></div>
 

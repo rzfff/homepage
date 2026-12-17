@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="zh-CN" data-home="signal" data-home-name="信号站主页">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#0c1124">
+  <title>AnHappy</title>
+  <meta name="description" content="查阅 War Thunder 胜率和载具数据，计算研发点，回顾历年活动。访问博客、公开书库或登录文件管理和访问统计。">
+  <link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-signal-32.png">   <!-- 标签页图标:徽章塔,与线稿版的罗盘成对;标题各页相同,切换主页时由 /home-switch.js 只换图标 -->
+  <link rel="icon" type="image/png" sizes="16x16" href="assets/favicon-signal-16.png">
+  <link rel="icon" type="image/png" sizes="48x48" href="assets/favicon-signal-48.png">
+  <link rel="preload" as="font" href="assets/grotesk.woff2" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="styles.css">
+  <link rel="preload" href="/home-switch.js?v=20261217-2" as="script">
+  <script src="app.js" defer></script>
+  <script>
+  /* 主页切换的入场闸门:线稿版主页点切换按钮时留下了交接数据,就在首帧之前铺上底色、藏起正文,
+     等 <body> 开头的 home-switch.js 接着放完入场动画。正常打开、刷新、后退时没有交接数据,这里什么都不做。
+     线稿版主页的 <head> 里有同一段。 */
+  (function () {
+    var root = document.documentElement, raw = null, data = null;
+    try { if (window.parent !== window) return; } catch (e) {}   // 装在另一套主页的 iframe 里显示时没有交接这一说
+    try { raw = sessionStorage.getItem('anhappy-home-switch'); } catch (e) {}
+    if (!raw || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    try { sessionStorage.removeItem('anhappy-home-switch'); } catch (e) {}
+    try { data = JSON.parse(raw); } catch (e) { return; }
+    if (!data || data.v !== 1 || data.theme !== root.dataset.home || !Array.isArray(data.parts) || Date.now() - data.t > 3000) return;
+    window.__homeSwitchIn = data;
+    root.setAttribute('data-home-switch', 'in');
+    setTimeout(function () { root.removeAttribute('data-home-switch'); }, 2500);   /* 特效脚本万一没接上,正文照常显示 */
+  })();
+  </script>
+</head>
+<body id="top">
+  <script src="/home-switch.js?v=20261217-2"></script>
+  <a class="skip-link" href="#services">跳到服务导航</a>
+  <svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" class="sprite">
+    <symbol id="arrow" viewBox="0 0 24 24"><path d="M5 19 19 5M5 5h14v14"/></symbol>
+    <symbol id="lock" viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M7 10V7a5 5 0 0 1 10 0v3M12 15v2"/></symbol>
+    <symbol id="up" viewBox="0 0 24 24"><path d="M12 21V3M5 10l7-7 7 7"/></symbol>
+    <symbol id="pause" viewBox="0 0 24 24"><path d="M8 5v14m8-14v14" stroke-width="3.5"/></symbol>
+    <symbol id="play" viewBox="0 0 24 24"><path d="M6 4v16l13-8Z" fill="currentColor"/></symbol>
+    <symbol id="switch" viewBox="0 0 24 24"><path d="M4 8h14l-4-4m4 4-4 4M20 16H6l4-4m-4 4 4 4"/></symbol>
+  </svg>
+  <header class="hero">
+    <div class="panorama" aria-hidden="true">
+      <picture>
+        <source media="(max-width:680px)" srcset="assets/ridge-tall.webp" width="800" height="466">
+        <img width="1000" height="346" fetchpriority="high" src="assets/ridge.webp" alt="">
+      </picture>
+      <div class="beacon"><i></i><i></i><i></i></div>
+    </div>
+    <div class="wrap">
+      <div class="mast">
+        <div class="tools">
+          <button type="button" class="motion" aria-label="暂停背景动效" title="暂停背景动效" hidden>
+            <svg aria-hidden="true"><use href="#pause"/></svg>
+          </button>
+        </div>
+      </div>
+      <div class="nameplate">
+        <h1><img src="assets/anhappy.svg" width="552" height="104" alt="ANHAPPY"></h1>
+      </div>
+    </div>
+  </header>
+  <main class="wrap" id="services" tabindex="-1">
+    <div class="heading">
+      <h2><i aria-hidden="true"></i>服务导航</h2>
+      <div role="group" class="filters" aria-label="按类别筛选" hidden>
+        <button type="button" class="filter-button" data-filter="all" aria-pressed="true">全部</button>
+        <button type="button" class="filter-button" data-filter="wt" aria-pressed="false">战争雷霆</button>
+        <button type="button" class="filter-button" data-filter="read" aria-pressed="false">阅读</button>
+        <button type="button" class="filter-button" data-filter="private" aria-pressed="false">需登录</button>
+      </div>
+    </div>
+    <p class="visually-hidden" id="count" role="status"></p>
+    <nav class="directory" aria-label="服务">
+      <a href="/wtstats/" class="service-card" data-access="public" data-group="wt">
+        <img width="48" height="48" alt="" src="assets/win.png">
+        <svg class="go" aria-hidden="true"><use href="#arrow"/></svg>
+        <h3><span class="visually-hidden" lang="en">War Thunder </span>胜率统计<span class="visually-hidden">，公开</span></h3>
+        <p>查看胜率热力图与趋势</p>
+      </a>
+      <a href="/wtapi/" class="service-card" data-access="public" data-group="wt">
+        <img width="48" height="48" alt="" src="assets/database.png">
+        <svg class="go" aria-hidden="true"><use href="#arrow"/></svg>
+        <h3><span class="visually-hidden" lang="en">War Thunder </span>载具数据库<span class="visually-hidden">，公开</span></h3>
+        <p>按国家和兵种查载具</p>
+      </a>
+      <a href="/wtrp/" class="service-card" data-access="public" data-group="wt">
+        <img width="48" height="48" alt="" src="assets/calculator.png">
+        <svg class="go" aria-hidden="true"><use href="#arrow"/></svg>
+        <h3><span class="visually-hidden" lang="en">War Thunder </span>研发点计算器<span class="visually-hidden">，公开</span></h3>
+        <p>计算所需研发点</p>
+      </a>
+      <a href="/wtevents/" class="service-card" data-access="public" data-group="wt">
+        <img width="48" height="48" alt="" src="assets/calendar.png">
+        <svg class="go" aria-hidden="true"><use href="#arrow"/></svg>
+        <h3><span class="visually-hidden" lang="en">War Thunder </span>历年活动总览<span class="visually-hidden">，公开</span></h3>
+        <p>回顾任务、奖励与折扣</p>
+      </a>
+      <a href="/blog/" class="service-card" data-access="public" data-group="read">
+        <img width="48" height="48" alt="" src="assets/journal.png">
+        <svg class="go" aria-hidden="true"><use href="#arrow"/></svg>
+        <h3>博客<span class="visually-hidden">，公开</span></h3>
+        <p>按时间浏览文章</p>
+      </a>
+      <a href="/share/" class="service-card" data-access="public" data-group="read">
+        <img width="48" height="48" alt="" src="assets/library.png">
+        <svg class="go" aria-hidden="true"><use href="#arrow"/></svg>
+        <h3>公开书库<span class="visually-hidden">，公开</span></h3>
+        <p>浏览共享书籍与文档</p>
+      </a>
+      <a href="/fbq/" class="service-card" data-access="private" data-group="private">
+        <img width="48" height="48" alt="" src="assets/folder.png">
+        <svg class="go" aria-hidden="true"><use href="#arrow"/></svg>
+        <h3>文件管理 <small><svg aria-hidden="true"><use href="#lock"/></svg>需登录</small></h3>
+        <p>浏览与管理文件</p>
+      </a>
+      <a href="/stats/" class="service-card" data-access="private" data-group="private">
+        <img width="48" height="48" alt="" src="assets/report.png">
+        <svg class="go" aria-hidden="true"><use href="#arrow"/></svg>
+        <h3>访问统计 <small><svg aria-hidden="true"><use href="#lock"/></svg>需登录</small></h3>
+        <p>查看站点流量报告</p>
+      </a>
+    </nav>
+  </main>
+  <footer class="wrap">
+    <span>© anhappy.com</span>
+    <a href="#top">返回顶部 <svg aria-hidden="true"><use href="#up"/></svg></a>
+  </footer>
+  <a class="float-switch" href="/" aria-label="切换到线稿版主页" data-label="切换主页" data-switch="amber">
+    <svg aria-hidden="true"><use href="#switch"/></svg>
+  </a>
+</body>
+</html>

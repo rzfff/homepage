@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 138 26" shape-rendering="crispEdges">
+  <defs>
+    <path id="type" d="M4 0h10v2h-10ZM20 0h6v2h-6ZM32 0h6v2h-6ZM40 0h6v2h-6ZM52 0h6v2h-6ZM64 0h10v2h-10ZM80 0h14v2h-14ZM100 0h14v2h-14ZM120 0h6v2h-6ZM132 0h6v2h-6ZM2 2h14v2h-14ZM20 2h8v2h-8ZM32 2h6v2h-6ZM40 2h6v2h-6ZM52 2h6v2h-6ZM62 2h14v2h-14ZM80 2h16v2h-16ZM100 2h16v2h-16ZM120 2h6v2h-6ZM132 2h6v2h-6ZM0 4h8v2h-8ZM10 4h8v2h-8ZM20 4h8v2h-8ZM32 4h6v2h-6ZM40 4h6v2h-6ZM52 4h6v2h-6ZM60 4h8v2h-8ZM70 4h8v2h-8ZM80 4h18v2h-18ZM100 4h18v2h-18ZM120 4h6v2h-6ZM132 4h6v2h-6ZM0 6h6v2h-6ZM12 6h6v2h-6ZM20 6h10v2h-10ZM32 6h6v2h-6ZM40 6h6v2h-6ZM52 6h6v2h-6ZM60 6h6v2h-6ZM72 6h6v2h-6ZM80 6h6v2h-6ZM92 6h6v2h-6ZM100 6h6v2h-6ZM112 6h6v2h-6ZM120 6h6v2h-6ZM132 6h6v2h-6ZM0 8h6v2h-6ZM12 8h6v2h-6ZM20 8h18v2h-18ZM40 8h18v2h-18ZM60 8h6v2h-6ZM72 8h6v2h-6ZM80 8h6v2h-6ZM92 8h6v2h-6ZM100 8h6v2h-6ZM112 8h6v2h-6ZM122 8h6v2h-6ZM130 8h6v2h-6ZM0 10h18v2h-18ZM20 10h18v2h-18ZM40 10h18v2h-18ZM60 10h18v2h-18ZM80 10h18v2h-18ZM100 10h18v2h-18ZM122 10h14v2h-14ZM0 12h18v2h-18ZM20 12h6v2h-6ZM28 12h10v2h-10ZM40 12h18v2h-18ZM60 12h18v2h-18ZM80 12h16v2h-16ZM100 12h16v2h-16ZM124 12h10v2h-10ZM0 14h6v2h-6ZM12 14h6v2h-6ZM20 14h6v2h-6ZM30 14h8v2h-8ZM40 14h6v2h-6ZM52 14h6v2h-6ZM60 14h6v2h-6ZM72 14h6v2h-6ZM80 14h14v2h-14ZM100 14h14v2h-14ZM126 14h6v2h-6ZM0 16h6v2h-6ZM12 16h6v2h-6ZM20 16h6v2h-6ZM30 16h8v2h-8ZM40 16h6v2h-6ZM52 16h6v2h-6ZM60 16h6v2h-6ZM72 16h6v2h-6ZM80 16h6v2h-6ZM100 16h6v2h-6ZM126 16h6v2h-6ZM0 18h6v2h-6ZM12 18h6v2h-6ZM20 18h6v2h-6ZM32 18h6v2h-6ZM40 18h6v2h-6ZM52 18h6v2h-6ZM60 18h6v2h-6ZM72 18h6v2h-6ZM80 18h6v2h-6ZM100 18h6v2h-6ZM126 18h6v2h-6ZM0 20h6v2h-6ZM12 20h6v2h-6ZM20 20h6v2h-6ZM32 20h6v2h-6ZM40 20h6v2h-6ZM52 20h6v2h-6ZM60 20h6v2h-6ZM72 20h6v2h-6ZM80 20h6v2h-6ZM100 20h6v2h-6ZM126 20h6v2h-6Z"/>
+    <linearGradient id="sun" x2="0" y2="1">
+      <stop offset="0" stop-color="#fff9df"/><stop offset=".54" stop-color="#ffe6c0"/>
+      <stop offset=".55" stop-color="#ffd49e"/><stop offset="1" stop-color="#ff9f82"/>
+    </linearGradient>
+  </defs>
+  <use href="#type" y="4" fill="#15152f"/>
+  <use href="#type" y="3" fill="#973e60"/>
+  <use href="#type" y="2" fill="#e06562"/>
+  <use href="#type" y="1" fill="#ff8567"/>
+  <use href="#type" fill="url(#sun)"/>
+</svg>

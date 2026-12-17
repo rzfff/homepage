@@ -11,6 +11,9 @@
    两个方向都是「扩散铺满,再缩回按钮」。显示哪一套主页,屏幕边上就是那一套自己的切换按钮(样式、位置都与单独打开它时一样)。
    目标页还没装好就等它装好再换;装不上(被拦、超时)才退回真的跳转,跳转前后用同一批粒子接上(交接数据 + 闸门脚本)。
    本页被装进另一套主页的 iframe 里时是「游客模式」:没显示出来时藏起自己的切换按钮,把链接交给外层窗口打开。
+   可选的「进站落地」:页面 <head> 顶部的入口脚本要是一进来就该显示别的主页(按记住的选择或随机抽到了它),就给 <html> 打上
+   data-home-landing="那一套的风格名" data-home-landing-url="那一套的地址"(样式表里照闸门那样藏起正文、铺那一页的底色),
+   本文件把那一页装进来直接显示,同样不改地址栏;装不上或等太久就撤掉闸门显示本页。
    系统开了「减少动态效果」时不放特效,直接换页;关闭 JavaScript 时按钮就是普通链接。 */
 (function () {
   'use strict';
@@ -451,7 +454,7 @@
   let waiting = null, waitTimer = 0;                                          /* 点了要换去的那一页风格还没学到(它还没装进来):先等它装好 */
   window.HomeSwitch.host = function () {
     return { guestState: next ? next.state : 'none', guestShown: !!shownPage, shown: shownPage ? shownPage.href : '', ownHidden,
-      waiting: waiting ? waiting.href : '', themes: Object.keys(THEMES),
+      waiting: waiting ? waiting.href : '', landing: landing ? landing.href : '', themes: Object.keys(THEMES),
       pages: pages.map(p => ({ href: p.href, theme: p.theme, state: p.state, shown: p === shownPage })) };
   };
   window.HomeSwitch.go = function (href, theme) { go(href, theme); };           /* 任何一页的切换按钮都走这里(装在里面的页面经 window.top 调用) */
@@ -467,6 +470,32 @@
       pages.push(p);
     } else if (theme && !p.theme) p.theme = theme;
     return p;
+  }
+
+  /* ---------- 进站落地:入口脚本(<head> 顶部)按记住的选择或随机,要一进来就显示别的主页 ---------- */
+  /* 入口脚本已经给 <html> 打上 data-home-landing(样式表里:只铺那一页的底色,正文藏起)。这里马上把那一页装进来,
+     装好就直接换显示——没有点击,也就没有粒子;地址栏自始至终是本页的。装不上、或者等太久,就撤掉闸门显示本页,
+     并记下这个标签页以后进站就落在本页(入口脚本读同一个键),免得每次进来都先空等一场。 */
+  let landing = null, landingTimer = 0;
+  const LANDING_MAX = 3000, TAB = 'anhappy-home-landing';
+  function landingDone() {
+    clearTimeout(landingTimer); landingTimer = 0; landing = null;
+    root.removeAttribute('data-home-landing');
+    root.style.removeProperty('--home-landing-bg');
+  }
+  function landingGiveUp() {
+    if (!landing) return;
+    let kept = false;
+    try { kept = localStorage.getItem('anhappy-home') === landing.theme; } catch (e) {} /* 记住的就是它:下次进来照旧再试(访客点名要这一套) */
+    if (!kept) { try { sessionStorage.setItem(TAB, home); } catch (e) {} }             /* 只是随机抽到的:这个标签页以后进站就落在本页,不必每次空等 */
+    landingDone();
+  }
+  function startLanding() {
+    const href = root.getAttribute('data-home-landing-url') || '', theme = root.getAttribute('data-home-landing') || '';
+    if (!href || !theme || pageUrl(href) === ownUrl) { landingDone(); return; }  /* 入口脚本没说清楚落在哪:照常显示本页 */
+    landing = pageFor(href, theme);
+    landingTimer = setTimeout(landingGiveUp, LANDING_MAX);
+    load(landing);
   }
 
   function makeCanvas(w, h) {
@@ -567,6 +596,14 @@
         const extra = frame.contentWindow.HomeSwitchThemes;
         if (extra && extra[p.theme] && !THEMES[p.theme]) THEMES[p.theme] = extra[p.theme];
       } catch (e) {}
+      if (p === landing) {                                                       /* 进站落地:装好了就直接显示它,不放过场 */
+        landingDone();
+        showPage(p);
+        try {
+          const body = frame.contentDocument.body;                               /* 和切换过去时一样,内容轻轻浮出来 */
+          if (!reduced.matches && body.animate) body.animate([{ opacity: .3 }, { opacity: 1 }], { duration: 320, easing: 'ease-out' });
+        } catch (e) {}
+      }
       if (waiting === p) { clearTimeout(waitTimer); waiting = null; go(p.href, p.theme); }   /* 有人正等着换过去:风格到手了,现在过场 */
       preloadNext(p);
     });
@@ -580,6 +617,7 @@
     if (p.state === 'failed') return;
     p.state = 'failed'; clearTimeout(p.timer);
     if (p.frame) { p.frame.remove(); p.frame = null; }
+    if (p === landing) landingGiveUp();                                          /* 进站本该落在它上面:装不上就显示本页 */
     if (waiting === p) { waiting = null; location.assign(p.href); }             /* 有人正等着换过去:装不上就照常跳转 */
   }
 
@@ -613,22 +651,20 @@
     if (from) { try { fb = from.frame.contentDocument.querySelector('.float-switch'); } catch (e) {} }
     if (p) tb = p.frame.contentDocument.querySelector('.float-switch');
     const moveFocus = from ? !!fb && from.frame.contentDocument.activeElement === fb && fb.matches(':focus-visible')
-      : document.activeElement === btn && btn.matches(':focus-visible');       /* 键盘用户刚按过按钮:焦点跟着按钮走;鼠标点的不跟,免得凭空亮出焦点框 */
+      : !!btn && document.activeElement === btn && btn.matches(':focus-visible'); /* 键盘用户刚按过按钮:焦点跟着按钮走;鼠标点的不跟,免得凭空亮出焦点框 */
     if (p) {
       if (!ownHidden) {
         ownHidden = true;
-        inerted = [...document.body.children].filter(el => el.tagName !== 'SCRIPT' && !el.inert);
-        for (const el of inerted) el.inert = true;                              /* 本页内容压在下面:键盘和读屏都不再进得去 */
-        btn.style.display = 'none';                                             /* 本页的按钮让位:显示的是另一套主页自己的按钮,样式和位置都与单独打开它时一样 */
         root.style.overflow = 'hidden';                                         /* 撤掉本页的滚动条,免得里外各一条 */
         window.__homePaused = true;
       }
+      hideOwn();                                                                /* 进站落地时正文可能还没解析完:按钮和后解析出来的内容在这里补上 */
     } else if (ownHidden) {
       ownHidden = false;
       window.__homePaused = false;
       for (const el of inerted) el.inert = false;
       inerted = [];
-      btn.style.display = '';
+      if (btn) btn.style.display = '';
       root.style.overflow = '';
     }
     if (from) {                                                                /* 刚才显示着的那一页退到透明 */
@@ -650,7 +686,15 @@
     let tab = ownTab;
     if (p) { try { tab = tabOf(p.frame.contentDocument, p.frame.contentWindow.location.href); } catch (e) {} }
     setTab(tab);                                                               /* 标签页的图标、主题色换成所显示那一页自己的 */
-    if (moveFocus) { try { (p ? tb : btn).focus({ preventScroll: true }); } catch (e) {} }
+    if (moveFocus) { try { const el = p ? tb : btn; if (el) el.focus({ preventScroll: true }); } catch (e) {} }
+  }
+
+  function hideOwn() {                                                          /* 本页的内容和按钮让位:另一套主页压在上面时,键盘、读屏和鼠标都进不去,按钮也不露出来
+                                                                                  (显示的是另一套主页自己的按钮,样式和位置都与单独打开它时一样) */
+    for (const el of document.body.children) {
+      if (el.tagName !== 'SCRIPT' && !el.inert) { el.inert = true; inerted.push(el); }
+    }
+    if (btn) btn.style.display = 'none';
   }
 
   function startOut(theme, target, ox, oy) {
@@ -718,6 +762,7 @@
   function hook() {
     btn = document.querySelector('.float-switch');
     if (!btn) { document.addEventListener('DOMContentLoaded', hook, { once: true }); return; }   /* 本文件在 <body> 开头,按钮还没解析到 */
+    if (ownHidden) hideOwn();                                                    /* 进站落在了别的主页上,本页的按钮这时才解析出来:照样让位 */
     const href = btn.getAttribute('href');
     if (href) next = pageFor(href, btn.dataset.switch);                        /* 本页按钮指向的那一页 */
     if (next) btn.addEventListener('click', onClick);
@@ -732,5 +777,6 @@
   window.__homeSwitchIn = null;
   if (data && data.v === 1 && data.theme === home && root.getAttribute(GATE) === 'in' && !reduced.matches) startIn(data);
   else if (root.hasAttribute(GATE)) root.removeAttribute(GATE);
+  if (root.hasAttribute('data-home-landing')) startLanding();                   /* 入口脚本说这一趟该落在别的主页上 */
   hook();
 })();
