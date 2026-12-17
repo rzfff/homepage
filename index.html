@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="zh-CN" data-home="amber" data-home-name="线稿版主页">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -11,7 +11,58 @@
 <meta property="og:title" content="AnHappy">
 <meta property="og:description" content="AnHappy:博客、书库,以及 War Thunder 的载具数据库、研发点计算器、胜率统计与历年活动总览。">
 <meta name="twitter:card" content="summary">
+<link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-lineart-32.png">   <!-- 标签页图标:罗盘徽记,与信号站的徽章塔各随各页;标题各页相同,切换主页时由 home-switch.js 只换图标 -->
+<link rel="icon" type="image/png" sizes="16x16" href="assets/favicon-lineart-16.png">
+<link rel="icon" type="image/png" sizes="48x48" href="assets/favicon-lineart-48.png">
 <title>AnHappy</title>
+<script>
+/* ============ 主页入口:本页(线稿版,/)与其余几套主页里选一套 ============
+   记住过选择就用记住的;否则在本页和下面 HOMES 表里的各套之间等概率抽一套,抽到别的就用 location.replace 跳走。
+   本脚本在 <head> 最前,先于首帧执行。?home=<风格名> 指定并记住,?home=random 清除记忆、恢复随机。
+   切换按钮在各套主页屏幕右侧边缘的同一位置(悬浮)。只对「新打开」生效:浏览器后退/前进/刷新进来的不再改判,
+   否则从别的主页后退回本页会被立刻弹走。
+   以后加一套主页:在 HOMES 表加一行(风格名与那一页的 <html data-home> 一致),再把各页的切换按钮接好;
+   切换过场(home-switch.js)不用改。 */
+(function () {
+  if (!/^https?:$/.test(location.protocol)) return;   // 本地直接双击打开(file://)不跳
+  try { if (window.parent !== window) return; } catch (e) {}   // 被装进另一套主页的 iframe 时(单页切换),不在这里随机跳
+  var SELF = document.documentElement.dataset.home;   // 本页的风格名
+  var HOMES = [{ name: 'signal', url: '/signal/' }];  // 其余主页:一套一行
+  var KEY = 'anhappy-home', pick = null, query = null, target = null, i;
+  var entry = performance.getEntriesByType && performance.getEntriesByType('navigation')[0];
+  var fresh = !entry || !entry.type || entry.type === 'navigate';
+  try { pick = localStorage.getItem(KEY); } catch (e) {}
+  try { query = new URLSearchParams(location.search).get('home'); } catch (e) {}
+  if (query === 'random') { pick = null; try { localStorage.removeItem(KEY); } catch (e) {} }
+  else if (query) { pick = query; try { localStorage.setItem(KEY, pick); } catch (e) {} }
+  if (query) history.replaceState(null, '', location.pathname);
+  if (pick && pick !== SELF) {                        // 记住的是别的某一页
+    for (i = 0; i < HOMES.length; i++) if (HOMES[i].name === pick) target = HOMES[i].url;
+    if (!target) pick = null;                         // 记住的那套已经不在了:当作没记住
+  }
+  if (!pick && Math.random() < HOMES.length / (HOMES.length + 1)) target = HOMES[Math.floor(Math.random() * HOMES.length)].url;
+  if (fresh && target) location.replace(target);
+})();
+</script>
+<link rel="preload" href="/home-switch.js" as="script">
+<script>
+/* ============ 主页切换的入场闸门 ============
+   信号站点切换按钮跳过来时留下了交接数据,就在首帧之前铺上底色、藏起正文,
+   等 <body> 开头的 home-switch.js 接着放完入场动画。正常打开、刷新、后退时没有交接数据,这里什么都不做。
+   信号站的 <head> 里有同一段。 */
+(function () {
+  var root = document.documentElement, raw = null, data = null;
+  try { if (window.parent !== window) return; } catch (e) {}   // 装在另一套主页的 iframe 里显示时没有交接这一说
+  try { raw = sessionStorage.getItem('anhappy-home-switch'); } catch (e) {}
+  if (!raw || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  try { sessionStorage.removeItem('anhappy-home-switch'); } catch (e) {}
+  try { data = JSON.parse(raw); } catch (e) { return; }
+  if (!data || data.v !== 1 || data.theme !== root.dataset.home || !Array.isArray(data.parts) || Date.now() - data.t > 3000) return;
+  window.__homeSwitchIn = data;
+  root.setAttribute('data-home-switch', 'in');
+  setTimeout(function () { root.removeAttribute('data-home-switch'); }, 2500);   /* 特效脚本万一没接上,正文照常显示 */
+})();
+</script>
 <style>
   /* 设计语言:「军工厂图纸 / Amber Drafting」——深炭褐底 + 琥珀铜线稿流,
      与蓝图版(青蓝)对立的暖色系;卡片=黄铜边框档案柜,图标=单色线性(与背景线稿同语言)。
@@ -155,17 +206,63 @@
     gap: 4px 16px; font-family: var(--mono); font-size: 12px; color: var(--faint);
   }
 
+  /* ---------- 主页切换:屏幕右侧边缘正中的悬浮按钮 ----------
+     与信号站(/signal/)的同一按钮同位:贴的是窗口边缘,与各页内容宽度无关,两页坐标一致。
+     位置、尺寸与断点两边必须一样(见 signal-tower-home/styles.css 的 .float-switch);配色各随各页。 */
+  .float-switch {
+    position: fixed; z-index: 4; top: 50%; right: 20px; translate: 0 -50%;
+    display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%;
+    border: 1px solid rgba(217, 164, 91, .55); color: var(--accent); text-decoration: none;
+    background: var(--surface); backdrop-filter: blur(3px);
+    box-shadow: 0 6px 22px rgba(5, 3, 1, .65);
+    transition: border-color 180ms ease, color 180ms ease, background 180ms ease;
+  }
+  .float-switch svg { display: block; width: 20px; height: 20px; }
+  .float-switch:hover { border-color: var(--accent); color: var(--accent-2); background: var(--surface-2); }
+  .float-switch::after {   /* 悬停或键盘聚焦时在左侧弹出说明 */
+    content: attr(data-label); position: absolute; right: calc(100% + 10px); top: 50%; translate: 0 -50%;
+    white-space: nowrap; padding: 6px 12px; border-radius: 8px;
+    border: 1px solid var(--line-2); background: var(--surface-2); color: var(--accent-2);
+    font-family: var(--mono); font-size: 12px; letter-spacing: .06em; line-height: 1.4;
+    opacity: 0; transition: opacity 150ms ease; pointer-events: none;
+  }
+  .float-switch:focus-visible { outline: 2px solid var(--accent-2); outline-offset: 3px; }
+  .float-switch:focus-visible::after { opacity: 1; }
+  @media (hover: hover) { .float-switch:hover::after { opacity: 1; } }
+  /* 平板与手机:贴边小标签,只占页面两侧的留白(尺寸与信号站一致) */
+  @media (max-width: 1000px) {
+    .float-switch { right: 0; width: 24px; height: 56px; border-radius: 12px 0 0 12px; border-right: 0; }
+    .float-switch::before { content: ""; position: absolute; inset: -8px 0; }   /* 纵向加大点击区到 72px,横向 footprint 不变 */
+    .float-switch::after { display: none; }
+    .float-switch svg { width: 15px; height: 15px; }
+    .float-switch:focus-visible { outline-offset: -3px; }
+  }
+
+  /* ---------- 主页切换过场的入场闸门 ----------
+     信号站点切换按钮跳过来时,<head> 里的闸门脚本先给 <html> 打上 data-home-switch:首帧只铺底色、藏起正文,
+     等 <body> 开头的 home-switch.js 用交接来的粒子放完入场动画再显出来。信号站的 styles.css 里有同一段。
+     底色必须等于 home-switch.js 里 amber.bg(线稿版图纸幕的底色,比页面实际底色略亮一点),两页之间才接得上。 */
+  html[data-home-switch] { background: #15110a; }
+  html[data-home-switch] > body { visibility: hidden; }
+
+  /* ---------- 单页切换里的「游客」状态 ----------
+     信号站主页把本页装进它的 iframe 时,home-switch.js 给 <html> 打上 data-home-guest="hidden":本页自己的切换按钮先不出现;
+     轮到本页显示时改成 data-home-guest="shown",按钮按本页自己的样式和位置出现(外层那页的按钮同时让位)。
+     信号站的 styles.css 里有同一段。 */
+  html[data-home-guest="hidden"] .float-switch { display: none; }
+
   @media (max-width: 640px) {
     .grid { grid-template-columns: 1fr; }
     .wordmark { font-size: 34px; }
     .page { padding-top: 42px; }
   }
   @media (prefers-reduced-motion: reduce) {
-    .card, .card .go, .pill .dot { transition: none; animation: none; }
+    .card, .card .go, .pill .dot, .float-switch { transition: none; animation: none; }
   }
 </style>
 </head>
 <body>
+<script src="/home-switch.js"></script>
 <canvas id="bgart"></canvas>
 <div id="bgveil"></div>
 
@@ -259,6 +356,10 @@
   </footer>
 </div>
 
+<a class="float-switch" href="/signal/" aria-label="切换到信号站主页" data-label="切换主页" data-switch="signal">
+  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h14l-4-4m4 4-4 4M20 16H6l4-4m-4 4 4 4"/></svg>
+</a>
+
 <script src="fleet_home.js"></script>
 <script>
 /* ============ 时钟 + 问候 + 探活(本地打开全显示离线属正常) ============ */
@@ -298,6 +399,13 @@ function probe(svc) {
     .catch(function () { if (timer) clearTimeout(timer); setState(svc.key, 'bad'); });
 }
 SERVICES.forEach(probe); setInterval(function () { SERVICES.forEach(probe); }, 30000);
+
+/* ============ 主页切换:由 /home-switch.js 负责(粒子过场、换页、记住选择;入口脚本在 <head> 顶部读同一个键) ============
+   这里只是那份脚本没加载到时的兜底:至少记住选择。脚本在的时候它知道当前显示的是哪一套,由它来记。 */
+document.querySelector('.float-switch').addEventListener('click', function () {
+  if (window.HomeSwitch) return;
+  try { localStorage.setItem('anhappy-home', 'signal'); } catch (e) {}
+});
 
 /* ============ 琥珀线稿轮播背景(暗色重着色 + DPR 防顿挫) ============ */
 (function () {
@@ -362,6 +470,7 @@ SERVICES.forEach(probe); setInterval(function () { SERVICES.forEach(probe); }, 3
   function raf() {
     if (started) return; started = true;
     (function frame(now) {
+      if (window.__homePaused) { requestAnimationFrame(frame); return; }   // 切到信号站后压在下面时歇着,由 home-switch.js 开关
       const t = now / 1000, W = cv.width/DPR, H = cv.height/DPR;
       ctx.setTransform(DPR,0,0,DPR,0,0);
       ctx.fillStyle = BG; ctx.fillRect(0,0,W,H);
